@@ -1,47 +1,39 @@
 import React from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { TouchableOpacity } from 'react-native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import MainTabNavigator from './MainTabNavigator';
+import { colors } from '../constants/theme';
 
-import HomeScreen from '../screens/HomeScreen';
-import PetsScreen from '../screens/PetsScreen';
-import FeedingScreen from '../screens/FeedingScreen';
-import CalendarScreen from '../screens/CalendarScreen';
-import HealthScreen from '../screens/HealthScreen';
-import ProfileScreen from '../screens/ProfileScreen';
-
-const Tab = createBottomTabNavigator();
-
-const ICONS = {
-  Home: ['home', 'home-outline'],
-  Pets: ['paw', 'paw-outline'],
-  Feeding: ['restaurant', 'restaurant-outline'],
-  Calendar: ['calendar', 'calendar-outline'],
-  Health: ['heart', 'heart-outline'],
-  Profile: ['person', 'person-outline'],
-};
+const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
   return (
-    <Tab.Navigator
-      initialRouteName="Home"
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarIcon: ({ focused, color }) => {
-          const [activeIcon, inactiveIcon] = ICONS[route.name];
-          return <Ionicons name={focused ? activeIcon : inactiveIcon} size={22} color={color} />;
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        animation: 'slide_from_right',
+        headerStyle: {
+          backgroundColor: colors.BACKGROUND,
         },
-        tabBarActiveTintColor: '#1C1C1E',
-        tabBarInactiveTintColor: '#8E8E93',
-        tabBarStyle: { height: 65, paddingBottom: 8, paddingTop: 6 },
+        headerTintColor: colors.PRIMARY,
+        headerShadowVisible: false,
+        headerLeft: ({ canGoBack }) =>
+          canGoBack ? (
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={{ paddingRight: 12, paddingVertical: 4 }}
+            >
+              <Ionicons name="arrow-back" size={24} color={colors.PRIMARY} />
+            </TouchableOpacity>
+          ) : null,
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Главная' }} />
-      <Tab.Screen name="Pets" component={PetsScreen} options={{ title: 'Питомцы' }} />
-      <Tab.Screen name="Feeding" component={FeedingScreen} options={{ title: 'Кормление' }} />
-      <Tab.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Календарь' }} />
-      <Tab.Screen name="Health" component={HealthScreen} options={{ title: 'Здоровье' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Профиль' }} />
-    </Tab.Navigator>
+      <Stack.Screen
+        name="MainTabs"
+        component={MainTabNavigator}
+        options={{ headerShown: false }}
+      />
+    </Stack.Navigator>
   );
 }
 
