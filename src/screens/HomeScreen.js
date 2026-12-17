@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,24 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  AppCard,
+  StatusBadge,
+  AppButton,
+  AppInput,
+  AppBottomSheet,
+} from '../components/ui';
 
 export default function HomeScreen({ navigation }) {
+  const [isSheetVisible, setIsSheetVisible] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [feedingStatus, setFeedingStatus] = useState('pending');
+
+  const handleSaveQuickNote = () => {
+    setIsSheetVisible(false);
+    setNoteText('');
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -20,13 +36,16 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.greeting}>Здравствуйте, Мария!</Text>
             <Text style={styles.date}>Понедельник, 15 июня</Text>
           </View>
-          <TouchableOpacity style={styles.bellBtn}>
+          <TouchableOpacity
+            style={styles.bellBtn}
+            onPress={() => setIsSheetVisible(true)}
+          >
             <Ionicons name="notifications-outline" size={22} color="#1C1C1E" />
           </TouchableOpacity>
         </View>
 
-        {/* Карточка питомца */}
-        <View style={styles.petCard}>
+        {/* Карточка питомца (теперь на AppCard) */}
+        <AppCard style={styles.petCard}>
           <View style={styles.petInfo}>
             <Text style={styles.petLabel}>МОЙ ПИТОМЕЦ</Text>
             <Text style={styles.petName}>Газява 3 года</Text>
@@ -39,7 +58,7 @@ export default function HomeScreen({ navigation }) {
             source={{ uri: 'https://unsplash.com' }}
             style={styles.petImage}
           />
-        </View>
+        </AppCard>
 
         {/* Блок "Сегодня" */}
         <View style={styles.sectionHeader}>
@@ -49,19 +68,27 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
+        {/* Карточка задачи (теперь на AppCard + StatusBadge) */}
+        <AppCard
           style={styles.taskCard}
-          onPress={() => navigation.navigate('Feeding')}
+          onPress={() =>
+            setFeedingStatus((prev) =>
+              prev === 'pending' ? 'completed' : 'pending'
+            )
+          }
         >
           <View style={styles.taskIconBox}>
             <Ionicons name="restaurant-outline" size={20} color="#C77D2B" />
           </View>
           <View style={styles.taskText}>
-            <Text style={styles.taskTitle}>Покормить</Text>
+            <View style={styles.taskTitleRow}>
+              <Text style={styles.taskTitle}>Покормить</Text>
+              <StatusBadge status={feedingStatus} />
+            </View>
             <Text style={styles.taskSub}>Сухой корм · 45 г · 13:00</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#8E8E93" />
-        </TouchableOpacity>
+        </AppCard>
 
         {/* Блок "Ближайшее событие" */}
         <View style={styles.sectionHeader}>
@@ -71,7 +98,7 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
+        <AppCard
           style={styles.eventCard}
           onPress={() => navigation.navigate('Calendar')}
         >
@@ -84,7 +111,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.taskSub}>Комплексная · через 7 дней</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#8E8E93" />
-        </TouchableOpacity>
+        </AppCard>
 
         {/* Быстрый доступ */}
         <Text style={[styles.sectionTitle, { marginTop: 20, marginBottom: 12 }]}>
@@ -115,7 +142,36 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.quickText}>Питомцы</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Кнопка открытия шторки (AppButton) */}
+        <AppButton
+          title="Добавить быструю заметку"
+          leftIcon={<Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />}
+          onPress={() => setIsSheetVisible(true)}
+          style={{ marginBottom: 24 }}
+        />
       </ScrollView>
+
+      {/* Нижняя шторка (AppBottomSheet + AppInput + AppButton) */}
+      <AppBottomSheet
+        visible={isSheetVisible}
+        onClose={() => setIsSheetVisible(false)}
+        title="Новая заметка для Газявы"
+      >
+        <AppInput
+          label="Текст заметки"
+          placeholder="Например: дать витамины вечером..."
+          value={noteText}
+          onChangeText={setNoteText}
+          multiline
+          numberOfLines={3}
+        />
+        <AppButton
+          title="Сохранить"
+          onPress={handleSaveQuickNote}
+          disabled={!noteText.trim()}
+        />
+      </AppBottomSheet>
     </SafeAreaView>
   );
 }
@@ -140,9 +196,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   petCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    padding: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -163,7 +217,6 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 17, fontWeight: '700', color: '#1C1C1E' },
   sectionAction: { fontSize: 13, color: '#8E8E93' },
   taskCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 14,
     flexDirection: 'row',
@@ -180,8 +233,14 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   taskText: { flex: 1 },
+  taskTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingRight: 8,
+  },
   taskTitle: { fontSize: 15, fontWeight: '600', color: '#1C1C1E' },
-  taskSub: { fontSize: 13, color: '#8E8E93', marginTop: 2 },
+  taskSub: { fontSize: 13, color: '#8E8E93', marginTop: 4 },
   eventCard: {
     backgroundColor: '#F3D8EB',
     borderRadius: 16,
@@ -200,7 +259,7 @@ const styles = StyleSheet.create({
   },
   dateBadgeDay: { fontSize: 15, fontWeight: '700', color: '#1C1C1E' },
   dateBadgeMonth: { fontSize: 11, color: '#8E8E93' },
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
+  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
   quickBtn: {
     flex: 1,
     backgroundColor: '#FFFFFF',
