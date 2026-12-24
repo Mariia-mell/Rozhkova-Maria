@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,13 +16,37 @@ import {
   AppInput,
   AppBottomSheet,
 } from '../components/ui';
+import { useAuthStore } from '../store/useAuthStore';
+import { useDomainStore } from '../store/useDomainStore';
 
 export default function HomeScreen({ navigation }) {
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [feedingStatus, setFeedingStatus] = useState('pending');
 
-  const handleSaveQuickNote = () => {
+  // Подключаем глобальные сторы
+  const { user } = useAuthStore();
+  const { records, fetchRecords, addRecord, updateRecord, deleteRecord } = useDomainStore();
+
+  useEffect(() => {
+    fetchRecords();
+  }, []);
+
+  // Сохранение заметки в Zustand + AsyncStorage
+  const handleSaveQuickNote = async () => {
+    if (!noteText.trim()) return;
+
+    await addRecord({
+      title: noteText.trim(),
+      petName: 'Газява',
+      species: 'Кот',
+      breed: 'Британская короткошёрстная',
+      age: '3 года',
+      status: 'pending',
+      priority: 'medium',
+      notes: noteText.trim(),
+    });
+
     setIsSheetVisible(false);
     setNoteText('');
   };
@@ -33,7 +57,9 @@ export default function HomeScreen({ navigation }) {
         {/* Шапка */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Здравствуйте, Мария!</Text>
+            <Text style={styles.greeting}>
+              Здравствуйте, {user?.name ? user.name.split(' ')[1] || user.name : 'Мария'}!
+            </Text>
             <Text style={styles.date}>Понедельник, 15 июня</Text>
           </View>
           <TouchableOpacity
@@ -44,7 +70,7 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Карточка питомца (теперь на AppCard) */}
+        {/* Карточка питомца */}
         <AppCard style={styles.petCard}>
           <View style={styles.petInfo}>
             <Text style={styles.petLabel}>МОЙ ПИТОМЕЦ</Text>
@@ -68,7 +94,7 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Карточка задачи (теперь на AppCard + StatusBadge) */}
+        {/* Карточка задачи */}
         <AppCard
           style={styles.taskCard}
           onPress={() =>
@@ -85,7 +111,7 @@ export default function HomeScreen({ navigation }) {
               <Text style={styles.taskTitle}>Покормить</Text>
               <StatusBadge status={feedingStatus} />
             </View>
-            <Text style={styles.taskSub}>Сухой корм · 45 г · 13:00</Text>
+            <Text style={styles.taskSub}>Сухой корм • 45 г • 13:00</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#8E8E93" />
         </AppCard>
@@ -108,7 +134,7 @@ export default function HomeScreen({ navigation }) {
           </View>
           <View style={styles.taskText}>
             <Text style={styles.taskTitle}>Вакцинация</Text>
-            <Text style={styles.taskSub}>Комплексная · через 7 дней</Text>
+            <Text style={styles.taskSub}>Комплексная • через 7 дней</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#8E8E93" />
         </AppCard>
@@ -143,16 +169,59 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* Кнопка открытия шторки (AppButton) */}
+        {/* Кнопка открытия шторки */}
         <AppButton
           title="Добавить быструю заметку"
           leftIcon={<Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />}
           onPress={() => setIsSheetVisible(true)}
-          style={{ marginBottom: 24 }}
+          style={{ marginBottom: 20 }}
         />
+
+        {/* Список записей из глобального стора (Zustand + AsyncStorage) */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Журнал записей ({records.length})</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Health')}>
+            <Text style={styles.sectionAction}>Медкарта</Text>
+          </TouchableOpacity>
+        </View>
+
+        {records.slice(0, 10).map((item) => (
+          <AppCard
+            key={item.id}
+            style={styles.recordCard}
+            onPress={() =>
+              updateRecord(item.id, {
+                status: item.status === 'completed' ? 'pending' : 'completed',
+              })
+            }
+          >
+            <View style={styles.taskText}>
+              <View style={styles.taskTitleRow}>
+                <Text style={styles.taskTitle} numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <StatusBadge status={item.status} />
+              </View>
+              <Text style={styles.taskSub}>
+                {item.petName} • {item.contacts?.clinicName}
+              </Text>
+              <Text style={styles.taskSub}>
+                📍 {item.location?.address}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => deleteRecord(item.id)}
+              style={{ paddingLeft: 10 }}
+            >
+              <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+            </TouchableOpacity>
+          </AppCard>
+        ))}
+
+        <View style={{ height: 24 }} />
       </ScrollView>
 
-      {/* Нижняя шторка (AppBottomSheet + AppInput + AppButton) */}
+      {/* Нижняя шторка */}
       <AppBottomSheet
         visible={isSheetVisible}
         onClose={() => setIsSheetVisible(false)}
@@ -228,45 +297,52 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     backgroundColor: '#FFF3E0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  taskText: { flex: 1 },
-  taskTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingRight: 8,
-  },
-  taskTitle: { fontSize: 15, fontWeight: '600', color: '#1C1C1E' },
-  taskSub: { fontSize: 13, color: '#8E8E93', marginTop: 4 },
-  eventCard: {
-    backgroundColor: '#F3D8EB',
-    borderRadius: 16,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dateBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  dateBadgeDay: { fontSize: 15, fontWeight: '700', color: '#1C1C1E' },
-  dateBadgeMonth: { fontSize: 11, color: '#8E8E93' },
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  quickBtn: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginHorizontal: 4,
-  },
-  quickText: { fontSize: 12, fontWeight: '500', color: '#1C1C1E', marginTop: 6 },
+justifyContent: 'center',
+alignItems: 'center',
+marginRight: 12,
+},
+taskText: { flex: 1 },
+taskTitleRow: {
+flexDirection: 'row',
+alignItems: 'center',
+justifyContent: 'space-between',
+paddingRight: 8,
+},
+taskTitle: { fontSize: 15, fontWeight: '600', color: '#1C1C1E', flex: 1, marginRight: 8 },
+taskSub: { fontSize: 13, color: '#8E8E93', marginTop: 4 },
+eventCard: {
+backgroundColor: '#F3D8EB',
+borderRadius: 16,
+padding: 14,
+flexDirection: 'row',
+alignItems: 'center',
+},
+dateBadge: {
+width: 44,
+height: 44,
+borderRadius: 12,
+backgroundColor: '#FFFFFF',
+justifyContent: 'center',
+alignItems: 'center',
+marginRight: 12,
+},
+dateBadgeDay: { fontSize: 15, fontWeight: '700', color: '#1C1C1E' },
+dateBadgeMonth: { fontSize: 11, color: '#8E8E93' },
+quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+quickBtn: {
+flex: 1,
+backgroundColor: '#FFFFFF',
+borderRadius: 16,
+paddingVertical: 16,
+alignItems: 'center',
+marginHorizontal: 4,
+},
+quickText: { fontSize: 12, fontWeight: '500', color: '#1C1C1E', marginTop: 6 },
+recordCard: {
+borderRadius: 16,
+padding: 14,
+flexDirection: 'row',
+alignItems: 'center',
+marginBottom: 10,
+},
 });

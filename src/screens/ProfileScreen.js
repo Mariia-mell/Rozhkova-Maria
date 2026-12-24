@@ -8,8 +8,13 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuthStore } from '../store/useAuthStore';
 
 export default function ProfileScreen({ navigation }) {
+  const { user, logout } = useAuthStore();
+  const displayName = user?.name || 'Мария Рожкова';
+  const firstLetter = displayName.charAt(0).toUpperCase();
+
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -18,11 +23,13 @@ export default function ProfileScreen({ navigation }) {
         {/* Карточка пользователя */}
         <View style={styles.userCard}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarLetter}>М</Text>
+            <Text style={styles.avatarLetter}>{firstLetter}</Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>Мария Рожкова</Text>
-            <Text style={styles.userRole}>Владелец Газявы</Text>
+            <Text style={styles.userName}>{displayName}</Text>
+            <Text style={styles.userRole}>
+              {user?.email || 'Владелец Газявы'}
+            </Text>
           </View>
         </View>
 
@@ -54,6 +61,19 @@ export default function ProfileScreen({ navigation }) {
           </View>
           <Ionicons name="chevron-forward" size={20} color="#8E8E93" />
         </TouchableOpacity>
+
+        {/* Кнопка выхода из аккаунта */}
+        <TouchableOpacity style={styles.menuCard} onPress={logout}>
+          <View style={[styles.menuIconBox, { backgroundColor: '#FFF2F2' }]}>
+            <Ionicons name="log-out-outline" size={20} color="#FF3B30" />
+          </View>
+          <View style={styles.menuText}>
+            <Text style={[styles.menuTitle, { color: '#FF3B30' }]}>
+              Выйти из аккаунта
+            </Text>
+            <Text style={styles.menuSub}>Завершить текущую сессию</Text>
+          </View>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -84,7 +104,12 @@ const styles = StyleSheet.create({
   userInfo: { flex: 1 },
   userName: { fontSize: 18, fontWeight: '700', color: '#1C1C1E' },
   userRole: { fontSize: 13, color: '#8E8E93', marginTop: 2 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: '#1C1C1E', marginBottom: 12 },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1C1C1E',
+    marginBottom: 12,
+  },
   menuCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,

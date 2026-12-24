@@ -3,11 +3,16 @@ import { TouchableOpacity } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import MainTabNavigator from './MainTabNavigator';
+import BreedDetailScreen from '../screens/BreedDetailScreen';
+import AuthScreen from '../screens/AuthScreen';
+import { useAuthStore } from '../store/useAuthStore';
 import { colors } from '../constants/theme';
 
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
+  const { isAuthenticated } = useAuthStore();
+
   return (
     <Stack.Navigator
       screenOptions={({ navigation }) => ({
@@ -28,14 +33,26 @@ export default function AppNavigator() {
           ) : null,
       })}
     >
-      <Stack.Screen
-        name="MainTabs"
-        component={MainTabNavigator}
-        options={{ headerShown: false }}
-      />
+      {!isAuthenticated ? (
+        <Stack.Screen
+          name="Auth"
+          component={AuthScreen}
+          options={{ headerShown: false }}
+        />
+      ) : (
+        <>
+          <Stack.Screen
+            name="MainTabs"
+            component={MainTabNavigator}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="BreedDetail"
+            component={BreedDetailScreen}
+            options={{ headerShown: false }}
+          />
+        </>
+      )}
     </Stack.Navigator>
   );
 }
-
-
-
